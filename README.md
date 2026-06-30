@@ -1,6 +1,6 @@
 # Multi-Source Candidate Data Transformer
 
-Eightfold Engineering Intern assignment. Turns messy, multi-source candidate
+Turns messy, multi-source candidate
 data (recruiter CSV, ATS JSON, GitHub, resumes, recruiter notes) into one
 canonical, provenance-tracked candidate profile, projectable into any
 runtime-configured output shape.
