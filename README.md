@@ -1,7 +1,14 @@
 # Multi-Source Candidate Data Transformer
 
+docs/readme-accuracy-pass
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![pytest](https://img.shields.io/badge/tests-26%20passed-green.svg)](https://pytest.org/)
+=======
+Turns messy, multi-source candidate
+data (recruiter CSV, ATS JSON, GitHub, resumes, recruiter notes) into one
+canonical, provenance-tracked candidate profile, projectable into any
+runtime-configured output shape.
+ main
 
 A deterministic pipeline for the Eightfold Engineering Intern assignment. It
 ingests candidate data from multiple sources — a recruiter CSV export, an
