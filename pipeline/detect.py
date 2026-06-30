@@ -62,17 +62,43 @@ def detect_file_kind(path: Path) -> SourceKind:
         except (json.JSONDecodeError, OSError):
             return "unknown"
 
-    # CSV: sniff via header row shape -- needs a comma-delimited first line
-    # with at least 2 columns and a body that mostly matches the column count.
+    # CSV: sniff via header row shape. A bare "first row has >=1 comma"
+    # check is too weak -- ordinary prose sentences ("Strong candidate,
+    # 5 years experience.") also split into multiple comma-separated
+    # fields and would false-positive as CSV. Require: (a) at least two
+    # rows, (b) the second row's column count matches the header's (real
+    # CSV rows are rectangular; comma counts in prose vary line to line),
+    # and (c) the header row itself looks like short field names, not
+    # sentence fragments (no sentence punctuation, no long multi-word
+    # fields).
     try:
         reader = csv.reader(io.StringIO(sample))
         rows = [r for r in reader if r]
-        if rows and len(rows[0]) >= 2:
-            return "csv"
     except csv.Error:
-        pass
+        rows = []
+
+    if len(rows) >= 2 and len(rows[1]) == len(rows[0]) and _looks_like_csv_header(rows[0]):
+        return "csv"
 
     if path.suffix.lower() == ".txt":
         return "notes"
 
     return "unknown"
+
+
+def _looks_like_csv_header(row: list[str]) -> bool:
+    """A real CSV header is a row of short field-name tokens (name, email,
+    current_company, ...), not prose. Reject rows where any field reads
+    like a sentence fragment -- this is what keeps free-text notes (which
+    often contain commas) from being misdetected as CSV."""
+    if len(row) < 2:
+        return False
+    for field in row:
+        field = field.strip()
+        if not field:
+            return False
+        if len(field.split()) > 2:
+            return False
+        if any(ch in field for ch in ".!?"):
+            return False
+    return True

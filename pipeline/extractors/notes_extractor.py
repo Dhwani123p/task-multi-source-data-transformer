@@ -14,6 +14,15 @@ logger = logging.getLogger(__name__)
 
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"(\+?\d[\d\-.\s()]{7,}\d)")
+_EMAIL_TRAILING_PUNCT = ".,;:!?)]'\""
+
+
+def _clean_email(raw: str) -> str:
+    """Strip sentence-ending punctuation a regex match can pick up when an
+    email sits at the end of a sentence (e.g. "...reach me at a@b.com.").
+    Without this, "a@b.com" and "a@b.com." normalize to different strings
+    and the same person gets split into two identity-resolution groups."""
+    return raw.rstrip(_EMAIL_TRAILING_PUNCT)
 
 
 def extract(path: Path, source_id: str) -> list[Claim]:
@@ -35,7 +44,7 @@ def extract(path: Path, source_id: str) -> list[Claim]:
 
     claims: list[Claim] = []
 
-    for email in set(_EMAIL_RE.findall(text)):
+    for email in {_clean_email(e) for e in _EMAIL_RE.findall(text)}:
         claims.append(
             Claim(
                 value=email,
