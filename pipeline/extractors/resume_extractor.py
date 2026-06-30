@@ -19,6 +19,16 @@ logger = logging.getLogger(__name__)
 
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"(\+?\d[\d\-.\s()]{7,}\d)")
+_EMAIL_TRAILING_PUNCT = ".,;:!?)]'\""
+
+
+def _clean_email(raw: str) -> str:
+    """Strip sentence-ending punctuation a regex match can pick up when an
+    email sits at the end of a sentence -- see notes_extractor._clean_email
+    for why this matters for identity resolution."""
+    return raw.rstrip(_EMAIL_TRAILING_PUNCT)
+
+
 _SECTION_HEADERS = {
     "skills": re.compile(r"^\s*(skills|technical skills)\s*:?\s*$", re.IGNORECASE),
     "experience": re.compile(r"^\s*(experience|work experience|employment)\s*:?\s*$", re.IGNORECASE),
@@ -93,7 +103,7 @@ def extract(path: Path, source_id: str) -> list[Claim]:
     # regex, doc_position="explicit_field" since these sit in a contact
     # block, not buried in prose.
     header_text = "\n".join(sections.get("header", lines[:8]))
-    for email in set(_EMAIL_RE.findall(header_text)):
+    for email in {_clean_email(e) for e in _EMAIL_RE.findall(header_text)}:
         claims.append(
             Claim(
                 value=email,
